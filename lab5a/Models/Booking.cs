@@ -1,4 +1,5 @@
 ﻿using lab5a.Models.ServicePackages;
+using lab5a.States;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,12 +28,14 @@ namespace lab5a.Models
         public DateTime EndDateTime { get; }
         public List<ServicePackage> Services { get; internal set; } = new List<ServicePackage>();
         public Billing.Billing Billing { get; set; }
+        private States.IBookingState _currentState;
         public Booking(Room room, DateOnly startDate, DateOnly endDate)
         {
             Asset = room;
             Mode = BookingMode.ByNight;
             StartDate = startDate;
             EndDate = endDate;
+            _currentState = new ConfirmedState();
         }
         public Booking(ConferenceHall hall, DateTime startDateTime, int hours)
         {
@@ -40,6 +43,11 @@ namespace lab5a.Models
             Mode = BookingMode.ByHour;
             StartDateTime = startDateTime;
             EndDateTime = startDateTime.AddHours(hours);
+            _currentState = new ConfirmedState();
         }
+        public void CheckIn() => _currentState.HandleCheckIn(this);
+        public void Cancel() => _currentState.HandleCancel(this);
+        public void SetState(IBookingState newState) => _currentState = newState;
+        public string GetStateName() => _currentState.GetType().Name;
     }
 }

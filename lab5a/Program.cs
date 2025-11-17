@@ -4,8 +4,11 @@ using lab5a.Exceptions;
 using lab5a.Factories;
 using lab5a.Interfaces;
 using lab5a.Models;
+using lab5a.Models.Billing;
 using lab5a.Models.RBAC;
 using lab5a.Models.ServicePackages;
+using lab5a.Observers;
+using lab5a.Procedures;
 using lab5a.Services;
 using lab5a.Strategies;
 using System;
@@ -16,31 +19,24 @@ namespace lab5a
     {
         static void Main()
         {
-            Console.OutputEncoding = System.Text.Encoding.UTF8;
-            IBookingConfigurationFactory standardFactory = new StandardBookingFactory();
-            IBookingConfigurationFactory businessFactory = new BusinessBookingFactory();
+            var room = new StandardRoom(1, 2, 200); 
+            var frontDesk = new FrontDesk();
+            var housekeeping = new HousekeepingService();
+            room.Attach(frontDesk);
+            room.Attach(housekeeping);
 
-            void ConfigureBooking(IBookingConfigurationFactory factory, string type)
-            {
-                var bookingBuilder = new BookingBuilder()
-                    .SetRoom(factory.CreateRoom(1, 2, 500))
-                    .SetClient(new GuestInfo("Іван", "123456789", 30, "M"))
-                    .SetDates(DateOnly.FromDateTime(DateTime.Now), DateOnly.FromDateTime(DateTime.Now.AddDays(2)))
-                    .AddService(factory.CreateServicePackage());
+            var booking = new Booking(room, DateOnly.FromDateTime(DateTime.Today), DateOnly.FromDateTime(DateTime.Today.AddDays(1)));
+            Console.WriteLine($"Початковий стан бронювання: {booking.GetStateName()}");
+            var checkIn = new StandardCheckIn();
+            Console.WriteLine("Спроба Check-In:");
+            checkIn.RunCheckIn();
 
-                var booking = bookingBuilder.Build();
-                booking.Billing = factory.CreateBilling();
-
-                Console.WriteLine($"{type} бронювання успішно створено!");
-                Console.WriteLine($"Кімната: {booking.Asset.GetType().Name}");
-                Console.WriteLine($"Послуги: {booking.Services[0].Name} ({booking.Services[0].Price} грн)");
-                Console.WriteLine($"Білінг: {booking.Billing.GetType().Name}");
-            }
-            ConfigureBooking(standardFactory, "Стандартне");
-            ConfigureBooking(businessFactory, "Бізнес");
-
-            Console.WriteLine("Демонстрація завершена. Натисніть будь-яку клавішу для виходу...");
-            Console.ReadKey();
+            booking.CheckIn();
+            Console.WriteLine($"Стан після Check-In: {booking.GetStateName()}");
+            Console.WriteLine("Спроба Cancel:");
+            booking.Cancel();
+            Console.WriteLine($"Стан після Cancel: {booking.GetStateName()}");
+            room.GuestCheckedOut();
         }
     }
 }
